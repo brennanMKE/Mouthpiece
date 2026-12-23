@@ -1,0 +1,90 @@
+package pokka
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"mouthpiece/internal/mouthpiece"
+)
+
+func TestModelFiles(t *testing.T) {
+	files, err := modelFiles()
+	if err != nil || len(files) != 44 {
+		t.Fatalf("got %d files, %v", len(files), err)
+	}
+	for _, f := range files {
+		if len(f.hash) != 64 || f.size < 1 || !filepath.IsLocal(f.name) {
+			t.Errorf("bad entry %+v", f)
+		}
+	}
+}
+
+func TestWAV(t *testing.T) {
+	b := wav([]byte{1, 2, 3, 4}, 24000)
+	if len(b) != 48 || !bytes.HasPrefix(b, []byte("RIFF\x28\x00\x00\x00WAVEfmt ")) || !bytes.HasSuffix(b, []byte("data\x04\x00\x00\x00\x01\x02\x03\x04")) {
+		t.Fatalf("% x", b)
+	}
+}
+
+// TestSpeech runs the real model. It needs MOUTHPIECE_PYTHON and FFmpeg, and
+// downloads the model the first time unless MOUTHPIECE_MODEL_DIR has it.
+func TestSpeech(t *testing.T) {
+	if os.Getenv("MOUTHPIECE_INTEGRATION") == "" {
+		t.Skip("set MOUTHPIECE_INTEGRATION=1 to run the model")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	root := os.Getenv("MOUTHPIECE_MODEL_DIR")
+	if root == "" {
+		home, _ := os.UserHomeDir()
+		root = filepath.Join(home, ".cache", "mouthpiece", "models")
+	}
+	dir, err := Fetch(ctx, root, DefaultModel)
+	if err != nil {
+		t.Fatal(err)
+	}
+	python := os.Getenv("MOUTHPIECE_PYTHON")
+	if python == "" {
+		python = "python3"
+	}
+	e, err := Open(ctx, "ffmpeg", python, dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer e.Close()
+
+	say := func(ctx context.Context, text, language, voice, format string) (mouthpiece.Result, error) {
+		return e.Speak(ctx, mouthpiece.Input{Text: text, Language: language, Voice: voice, Format: format})
+	}
+	for _, language := range e.Info().Languages {
+		for _, voice := range []string{"female", "male"} {
+			text := map[string]string{"en": "Press the round button once.", "ko": "둥근 버튼을 한 번 눌러 주세요."}[language]
+			r, err := say(ctx, text, language, voice, "mp3")
+			if err != nil || r.Duration < 0.8 || r.Duration > 8 || len(r.Audio) < 4000 {
+				t.Errorf("%s %s: %.1f s, %d bytes, %v", language, voice, r.Duration, len(r.Audio), err)
+			}
+		}
+	}
+	if r, err := say(ctx, "Hello.", "en", "female", "wav"); err != nil || !strings.HasPrefix(string(r.Audio), "RIFF") {
+		t.Errorf("wav: %v", err)
+	}
+	if _, err := say(ctx, "?! 🙂", "en", "female", "wav"); !errors.Is(err, mouthpiece.ErrNoSpeech) {
+		t.Errorf("symbols only: %v", err)
+	}
+
+	// Someone who leaves in the middle must not break it for the next person.
+	short, stop := context.WithTimeout(ctx, 20*time.Millisecond)
+	defer stop()
+	if _, err := say(short, strings.Repeat("This is a long message. ", 80), "en", "male", "wav"); err == nil {
+		t.Error("a canceled request succeeded")
+	}
+	if _, err := say(ctx, "Still here.", "en", "male", "mp3"); err != nil {
+		t.Errorf("after a canceled request: %v", err)
+	}
+}
