@@ -28,6 +28,8 @@ Give each client its own token. Keep the token in the client's secret settings, 
 
 Later updates reuse the installed token file. For a prebuilt program, add `--binary /path/to/mouthpiece`. If the new version doesn't start, the installer puts the old one back.
 
+Over SSH, Homebrew may not be on the `PATH`. Give full paths then, such as `/opt/homebrew/bin/uv` and `--ffmpeg /opt/homebrew/bin/ffmpeg`.
+
 - Program and token hashes: `~/Library/Application Support/Mouthpiece/`
 - Logs: `~/Library/Logs/mouthpiece/`
 
@@ -49,10 +51,8 @@ Add this to the `proxy` array of the PhotonHTTP configuration, and keep the othe
 
 ## Check
 
-Run these from where the client runs.
+Run this from where the client runs. It checks what the server must refuse, then speaks in both languages and voices. The token file holds the client's own token, not its hash.
 
 ```sh
-curl --fail-with-body "$MOUTHPIECE_BASE/healthz"
-printf 'header = "Authorization: Bearer %s"\n' "$MOUTHPIECE_TOKEN" |
-  curl --config - --fail-with-body "$MOUTHPIECE_BASE/v1/info"
+scripts/check.sh "$MOUTHPIECE_BASE" ./client.token ./clips
 ```
