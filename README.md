@@ -35,6 +35,8 @@ For real use, set `MOUTHPIECE_TOKENS_FILE` and leave out `--insecure-no-auth`. S
 
 The log never contains the text that was spoken.
 
+To list the servers that announce themselves, run `scripts/discover.py` on a Mac on the same network. Add `--json` for JSON.
+
 ## Korean numbers and names
 
 The model misreads some Korean text, so `internal/spoken` rewrites it first: phone numbers are spelled out ("공일공, 일이삼사, 오육칠팔") and common names are written in Hangul ("와이파이", "넷플릭스"). Add others there when you hear one that is wrong.
