@@ -27,6 +27,7 @@ For real use, set `MOUTHPIECE_TOKENS_FILE` and leave out `--insecure-no-auth`. S
 | Setting | Default | Meaning |
 |---|---|---|
 | `MOUTHPIECE_ADDR` | `127.0.0.1:8091` | Where it listens |
+| `MOUTHPIECE_ADVERTISE` | `auto` | What to announce on the local network: `auto`, `off` or a base URL. See [Discovery](CONTRACT.md#discovery) |
 | `MOUTHPIECE_TOKENS_FILE` | | Hashes of the clients' tokens |
 | `MOUTHPIECE_MAX_CHARS` | `2000` | Longest text in one request |
 | `MOUTHPIECE_QUEUE` | `4` | Requests that may wait |

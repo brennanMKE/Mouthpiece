@@ -49,6 +49,18 @@ Add this to the `proxy` array of the PhotonHTTP configuration, and keep the othe
 }
 ```
 
+## Discovery
+
+Behind a proxy, Mouthpiece announces nothing by default. To let clients on the local network find it, give the installer the proxy's base URL:
+
+```sh
+./deploy/install.sh --advertise https://speech.example/mouthpiece
+```
+
+Later updates keep this value. Use `--advertise off` to stop. See [Discovery](../CONTRACT.md#discovery) for what others on the network can read.
+
+macOS may ask for permission to use the local network. Someone at the Mac has to answer, and until then clients may not find the server.
+
 ## Check
 
 Run this from where the client runs. It checks what the server must refuse, then speaks in both languages and voices. The token file holds the client's own token, not its hash.

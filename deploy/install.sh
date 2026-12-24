@@ -6,9 +6,11 @@ usage() {
     cat <<'HELP'
 Usage: deploy/install.sh [--binary PATH] [--tokens-file PATH]
                          [--python PATH] [--ffmpeg PATH] [--model-dir PATH]
+                         [--advertise auto|off|URL]
 
 Without --binary, build from the Mouthpiece source tree with Go.
 An existing installed token file is reused when --tokens-file is omitted.
+So is the installed --advertise value; a first installation uses auto.
 HELP
 }
 
@@ -32,11 +34,12 @@ source_tokens="$tokens"
 python=${MOUTHPIECE_PYTHON:-"$app/.venv/bin/python"}
 ffmpeg=${MOUTHPIECE_FFMPEG:-ffmpeg}
 model_dir=${MOUTHPIECE_MODEL_DIR:-"$HOME/.cache/mouthpiece/models"}
+advertise=${MOUTHPIECE_ADVERTISE:-}
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --help|-h) usage; exit 0 ;;
-        --binary|--tokens-file|--python|--ffmpeg|--model-dir)
+        --binary|--tokens-file|--python|--ffmpeg|--model-dir|--advertise)
             [[ $# -ge 2 && -n "$2" ]] || fail "$1 requires a value"
             case "$1" in
                 --binary) source_binary=$2 ;;
@@ -44,6 +47,7 @@ while [[ $# -gt 0 ]]; do
                 --python) python=$2 ;;
                 --ffmpeg) ffmpeg=$2 ;;
                 --model-dir) model_dir=$2 ;;
+                --advertise) advertise=$2 ;;
             esac
             shift 2 ;;
         *) fail "unknown option $1" ;;
@@ -66,6 +70,12 @@ awk '
     { count++ }
     END { exit (invalid || !count) }
 ' "$source_tokens" || fail "the bearer hash file has invalid entries or is empty"
+
+if [[ -z "$advertise" && -f "$plist" ]] &&
+    [[ $(/usr/libexec/PlistBuddy -c 'Print :ProgramArguments:12' "$plist" 2>/dev/null) == --advertise ]]; then
+    advertise=$(/usr/libexec/PlistBuddy -c 'Print :ProgramArguments:13' "$plist")
+fi
+advertise=${advertise:-auto}
 
 mkdir -p "$app/bin" "$logs" "$agents"
 stage=$(mktemp -d "$app/.install.XXXXXXXX")
@@ -126,6 +136,7 @@ cp "$here/$label.plist" "$plist_stage"
 /usr/libexec/PlistBuddy -c "Set :ProgramArguments:7 $python" "$plist_stage"
 /usr/libexec/PlistBuddy -c "Set :ProgramArguments:9 $ffmpeg" "$plist_stage"
 /usr/libexec/PlistBuddy -c "Set :ProgramArguments:11 $model_dir" "$plist_stage"
+/usr/libexec/PlistBuddy -c "Set :ProgramArguments:13 $advertise" "$plist_stage"
 /usr/bin/plutil -replace WorkingDirectory -string "$app" "$plist_stage"
 /usr/bin/plutil -replace StandardOutPath -string "$logs/stdout.log" "$plist_stage"
 /usr/bin/plutil -replace StandardErrorPath -string "$logs/stderr.log" "$plist_stage"

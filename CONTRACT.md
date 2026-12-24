@@ -41,6 +41,42 @@ Clients should not depend on which model a server uses. The same text may sound 
 - `GET /v1/info` needs a token. It returns `model`, `engine`, `languages`, `voices`, `formats`, `max_chars`, `running`, `queue_depth` and `queue_limit`.
 - `GET /stats` needs a token. It returns counts since startup, and the 50th and 95th percentiles of `elapsed_ms` and `real_time_factor` over the last 1,024 clips.
 
+## Discovery
+
+A server can announce itself on the local network with mDNS (Bonjour), as `_mouthpiece._tcp` under the computer's name. Earshot uses the same format, as `_earshot._tcp`. The port is the one to connect to. The TXT record has these keys:
+
+| Key | Meaning |
+| --- | --- |
+| `txtvers` | `1`, the version of this format |
+| `scheme` | `http` or `https` |
+| `path` | `/`, or a prefix such as `/mouthpiece`: up to 200 letters, digits and `-._~/` |
+| `host` | Optional. The host to use instead of the announced `.local` name |
+| `api` | `1`, for the `/v1` endpoints |
+| `auth` | `bearer` or `none` |
+| `features` | What this server can do now: a decimal number, the sum of the values below |
+| `name` | `Mouthpiece` |
+| `version` | The server's version, as in `/healthz` |
+| `commit` | The first 12 digits of the commit it was built from, with `-dirty` if there were other changes. Left out if unknown |
+| `repo` | `https://github.com/brennanMKE/Mouthpiece` |
+
+| Feature | Meaning |
+| --- | --- |
+| 1 | Real speech. Off with `--fake-engine` |
+| 2 | English, `en` |
+| 4 | Korean, `ko` |
+
+Two servers of the same version can have different features, so check the number and not the version. Ignore values you don't know. Without `features`, what the server can do is unknown. `name`, `version`, `commit` and `repo` are only for people to read.
+
+The base URL is `scheme://host:port` followed by `path`. Clients ignore keys they don't know, and skip a server whose `txtvers` or `api` they don't support.
+
+Anyone on the network can announce a false server. Let the person choose, and never send a token to a server only because it was discovered. mDNS stays on the local network, so clients also need a way to enter an address.
+
+`MOUTHPIECE_ADVERTISE`, or `--advertise`, decides what is announced:
+
+- `auto` (default): the listening port, if the server listens on all addresses, such as `0.0.0.0:8091`. Otherwise nothing.
+- A base URL, such as `https://speech.example/mouthpiece`: that address. Use this behind a reverse proxy. Everyone on the local network can read it, including the host name.
+- `off`: nothing.
+
 ## Example
 
 ```sh

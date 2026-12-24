@@ -65,6 +65,7 @@ func serve(args []string) error {
 	tokenFile := flags.String("tokens-file", os.Getenv("MOUTHPIECE_TOKENS_FILE"), "file containing labeled SHA-256 bearer token hashes")
 	maxChars := flags.String("max-chars", envOr("MOUTHPIECE_MAX_CHARS", strconv.Itoa(mouthpiece.DefaultMaxChars)), "maximum characters of text in one request")
 	queueLimit := flags.String("queue", envOr("MOUTHPIECE_QUEUE", strconv.Itoa(mouthpiece.DefaultQueue)), "maximum number of waiting requests")
+	advertised := flags.String("advertise", envOr("MOUTHPIECE_ADVERTISE", "auto"), "what to announce on the local network: auto, off, or the base URL clients should use")
 	noAuth := flags.Bool("insecure-no-auth", false, "disable bearer authentication for local development")
 	fake := flags.Bool("fake-engine", false, "use the development stub that makes a short beep")
 	ffmpeg := flags.String("ffmpeg", envOr("MOUTHPIECE_FFMPEG", "ffmpeg"), "path to FFmpeg")
@@ -86,6 +87,10 @@ func serve(args []string) error {
 	queue, err := strconv.Atoi(*queueLimit)
 	if err != nil || queue < 0 {
 		return errors.New("invalid queue limit")
+	}
+	auto, ad, err := parseAdvertise(*advertised)
+	if err != nil {
+		return err
 	}
 	config := mouthpiece.Config{
 		Version: version, MaxChars: chars, NoAuth: *noAuth,
@@ -127,6 +132,19 @@ func serve(args []string) error {
 		return err
 	}
 	logger.Info("listening", "address", listener.Addr().String(), "version", version, "engine", config.Info.Engine)
+	if auto {
+		ad = autoAdvertisement(listener.Addr())
+	}
+	if ad != nil {
+		// Stop advertising as soon as shutdown starts, or if serving fails.
+		advertising, withdraw := context.WithCancel(ctx)
+		done := advertise(advertising, dnsSD, ad.arguments(config.NoAuth, features(*fake, config.Info.Languages), buildCommit()))
+		defer func() {
+			withdraw()
+			<-done
+		}()
+		logger.Info("advertising", "port", ad.Port, "scheme", ad.Scheme, "host", ad.Host, "path", ad.Path)
+	}
 	return serveHTTP(ctx, &server, listener, 30*time.Second)
 }
 

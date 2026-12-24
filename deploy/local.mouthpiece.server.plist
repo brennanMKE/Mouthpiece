@@ -18,6 +18,8 @@
         <string>MOUTHPIECE_FFMPEG</string>
         <string>--model-dir</string>
         <string>MOUTHPIECE_MODEL_DIR</string>
+        <string>--advertise</string>
+        <string>auto</string>
     </array>
     <key>WorkingDirectory</key>
     <string>MOUTHPIECE_HOME</string>
