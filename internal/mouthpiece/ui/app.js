@@ -28,7 +28,7 @@ $("speech").addEventListener("submit", async (event) => {
   try {
     const response = await fetch(endpoint, {
       method: "POST", headers, cache: "no-store", redirect: "error",
-      body: JSON.stringify({text: $("text").value, language: $("language").value, voice: $("voice").value}),
+      body: JSON.stringify({text: $("text").value, language: $("language").value, voice: $("voice").value, format: "wav"}),
     });
     if (!response.ok) {
       const problem = await response.json().catch(() => null);

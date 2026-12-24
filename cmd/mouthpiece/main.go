@@ -20,7 +20,7 @@ import (
 	"mouthpiece/internal/pokka"
 )
 
-const version = "0.1.0"
+const version = "0.2.0-dev"
 
 var (
 	//go:embed tone.wav
@@ -33,7 +33,10 @@ var logger = slog.New(slog.NewJSONHandler(os.Stderr, nil))
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
-		if len(os.Args) > 1 && os.Args[1] == "token" { // a person reads this
+		if len(os.Args) > 1 && (os.Args[1] == "token" || os.Args[1] == "setup") { // a person reads this
+			if errors.Is(err, errReported) {
+				os.Exit(1)
+			}
 			fmt.Fprintln(os.Stderr, "mouthpiece:", err)
 			os.Exit(1)
 		}
@@ -44,14 +47,19 @@ func main() {
 
 func run(args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: mouthpiece <serve|fetch-model|token>")
+		return errors.New("usage: mouthpiece <setup|serve|token|fetch-model|version>")
 	}
 	switch args[0] {
 	case "-h", "--help":
-		fmt.Println("usage: mouthpiece <serve|fetch-model|token>")
+		fmt.Println("usage: mouthpiece <setup|serve|token|fetch-model|version>")
 		return nil
 	case "serve":
 		return serve(args[1:])
+	case "version":
+		fmt.Println(version)
+		return nil
+	case "setup":
+		return setupCommand(args[1:], os.Stdout, os.Stderr)
 	case "token":
 		return tokenCommand(args[1:], os.Stdout, os.Stderr)
 	case "fetch-model":
@@ -70,7 +78,7 @@ func serve(args []string) error {
 	advertised := flags.String("advertise", envOr("MOUTHPIECE_ADVERTISE", "auto"), "what to announce on the local network: auto, off, or the base URL clients should use")
 	noAuth := flags.Bool("insecure-no-auth", false, "disable bearer authentication for local development")
 	fake := flags.Bool("fake-engine", false, "use the development stub that makes a short beep")
-	ffmpeg := flags.String("ffmpeg", envOr("MOUTHPIECE_FFMPEG", "ffmpeg"), "path to FFmpeg")
+	ffmpeg := flags.String("ffmpeg", envOr("MOUTHPIECE_FFMPEG", "ffmpeg"), "path to FFmpeg, which only MP3 needs")
 	python := flags.String("python", envOr("MOUTHPIECE_PYTHON", "python3"), "Python interpreter with pokka-tts installed")
 	model, modelDir := modelFlags(flags)
 	if err := flags.Parse(args); err != nil {
@@ -108,7 +116,7 @@ func serve(args []string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	var engine mouthpiece.Engine = fakeEngine{}
-	config.Info = mouthpiece.EngineInfo{Model: "fake", Engine: "fake", Languages: []string{"en", "ko"}}
+	config.Info = mouthpiece.EngineInfo{Model: "fake", Engine: "fake", Languages: []string{"en", "ko"}, Formats: []string{"mp3", "wav"}}
 	if !*fake {
 		worker, err := openEngine(ctx, *ffmpeg, *python, *model, *modelDir)
 		if err != nil {

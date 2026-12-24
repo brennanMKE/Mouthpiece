@@ -9,7 +9,7 @@ Send `Authorization: Bearer <token>` and a JSON body.
 | `text` | Yes | Plain text, up to 2,000 characters by default. Remove Markdown first. |
 | `language` | Yes | `en` or `ko`. |
 | `voice` | No | `female` (default) or `male`. |
-| `format` | No | `mp3` (default) or `wav`. |
+| `format` | No | `mp3` (default) or `wav`. A server without FFmpeg makes only `wav`. |
 
 A successful response is `200 OK` with the whole clip as `audio/mpeg` or `audio/wav`: 24 kHz, mono.
 
@@ -25,6 +25,7 @@ Errors have the shape `{"error":{"code":"bad_request","message":"..."}}`. Use th
 | Status | Code | When |
 | --- | --- | --- |
 | 400 | `bad_request` | Invalid JSON, language, voice or format. |
+| 400 | `format_unavailable` | This server can't make MP3. Ask for `wav`. |
 | 401 | `unauthorized` | Missing or invalid bearer token. |
 | 413 | `too_large` | The text is longer than the limit. |
 | 422 | `no_speech` | There is nothing to say in the text. |
@@ -37,7 +38,7 @@ Clients should not depend on which model a server uses. The same text may sound 
 
 ## Other endpoints
 
-- `GET /healthz` returns `ok <version>` as plain text. It needs no token.
+- `GET /healthz` returns `ok <version>` as plain text. It needs no token. The server answers only once it is ready to speak.
 - `GET /v1/info` needs a token. It returns `model`, `engine`, `languages`, `voices`, `formats`, `max_chars`, `running`, `queue_depth` and `queue_limit`.
 - `GET /stats` needs a token. It returns counts since startup, and the 50th and 95th percentiles of `elapsed_ms` and `real_time_factor` over the last 1,024 clips.
 

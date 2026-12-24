@@ -14,12 +14,12 @@ import (
 )
 
 func TestModelFiles(t *testing.T) {
-	files, err := modelFiles()
+	files, err := Files("/models")
 	if err != nil || len(files) != 44 {
 		t.Fatalf("got %d files, %v", len(files), err)
 	}
 	for _, f := range files {
-		if len(f.hash) != 64 || f.size < 1 || !filepath.IsLocal(f.name) {
+		if len(f.Hash) != 64 || f.Size < 1 || !strings.HasPrefix(f.Path, "/models/pokka-mini/") || !strings.HasPrefix(f.URL, "https://") {
 			t.Errorf("bad entry %+v", f)
 		}
 	}

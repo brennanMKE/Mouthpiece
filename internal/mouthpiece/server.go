@@ -45,6 +45,7 @@ type EngineInfo struct {
 	Model     string   `json:"model"`
 	Engine    string   `json:"engine"`
 	Languages []string `json:"languages"`
+	Formats   []string `json:"formats"`
 }
 
 type Config struct {
@@ -80,12 +81,11 @@ func NewHandler(config Config, engine Engine) http.Handler {
 		writeJSON(w, http.StatusOK, struct {
 			EngineInfo
 			Voices     []string `json:"voices"`
-			Formats    []string `json:"formats"`
 			MaxChars   int      `json:"max_chars"`
 			Running    bool     `json:"running"`
 			QueueDepth int      `json:"queue_depth"`
 			QueueLimit int      `json:"queue_limit"`
-		}{config.Info, voices, []string{"mp3", "wav"}, config.MaxChars, running, depth, config.Queue})
+		}{config.Info, voices, config.MaxChars, running, depth, config.Queue})
 	})
 	mux.HandleFunc("GET /stats", func(w http.ResponseWriter, r *http.Request) {
 		if !config.checkAuth(w, r) {
@@ -189,6 +189,8 @@ func parseInput(w http.ResponseWriter, r *http.Request, config Config) (Input, *
 	case !slices.Contains(config.Info.Languages, input.Language),
 		!slices.Contains(voices, input.Voice), mediaTypes[input.Format] == "":
 		return input, badRequest
+	case !slices.Contains(config.Info.Formats, input.Format):
+		return input, noFormat
 	case input.Text == "":
 		return input, noSpeech
 	case utf8.RuneCountInString(input.Text) > config.MaxChars:
@@ -218,6 +220,7 @@ type requestError struct {
 
 var (
 	badRequest   = &requestError{400, "bad_request", "Invalid JSON, language, voice, or format."}
+	noFormat     = &requestError{400, "format_unavailable", "This server can't make that format. Its owner can install FFmpeg for MP3; WAV always works."}
 	unauthorized = &requestError{401, "unauthorized", "A valid bearer token is required."}
 	tooLarge     = &requestError{413, "too_large", "The text is longer than the configured limit."}
 	noSpeech     = &requestError{422, "no_speech", "The text has nothing to say aloud."}

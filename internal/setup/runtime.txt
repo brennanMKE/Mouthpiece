@@ -1,0 +1,7 @@
+# Made by scripts/update-runtime.py: SHA-256, size, step, address
+608715a9847420a9928bdf8d2fb8138b85fdd688880a5f957c25513160597255 22754654 python https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.12.16%2B20261215-aarch64-apple-darwin-install_only_stripped.tar.gz
+a3856a97e48ed8371c680fb04120b99fbcc29f2076ebe6dc3deb34f77947c5ca 5513680 packages https://files.pythonhosted.org/packages/8a/92/6de34324a266b73c04ba977db5864b9016500076b26f09078a565f527d34/numpy-2.5.5-cp312-cp312-macosx_14_0_arm64.whl
+42987850ca27deaca54b1970021108663246d7c8c20ff784d106df6c54c9b05a 13708920 packages https://files.pythonhosted.org/packages/30/fb/728426e18a10b69738d010d4b69ce04faed39dd34d165306d4c2b89d84f1/pokka_tts-1.0.5-cp312-abi3-macosx_11_0_arm64.whl
+8720ddeef8f3565e3d65b56f02c4d880d561160c3af0e33ca4d0243cf4170365 301145 packages https://files.pythonhosted.org/packages/3e/f5/ca5e1e422df2972f95df363dd073fa1a2548fa015a8c4ea39b9fd1b134b7/regex-2026.12.19-cp312-cp312-macosx_11_0_arm64.whl
+c80201d22cbf405b80647a60ada77bba06c8fba2da2743ba1e89cdcc39a81f25 484562 packages https://files.pythonhosted.org/packages/f5/b1/fa7c600e7dceae12e9606c7578cbc9ff1e1ed55844883ee5c92205e86226/safetensors-0.8.0-cp310-abi3-macosx_11_0_arm64.whl
+68649e97d5b43c44c031d8d848874a6eecae8f8fe40ea989aa777a5a83aca716 3101381 packages https://files.pythonhosted.org/packages/b2/72/01e49f032bb346e5aaf06c10c74fe8aeec847173adbadd66eb7c53054bf2/tokenizers-0.23.3-cp310-abi3-macosx_11_0_arm64.whl

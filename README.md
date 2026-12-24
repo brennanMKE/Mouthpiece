@@ -6,6 +6,10 @@ The server is written in Go. It runs [Pokka Mini](https://github.com/bgub/pokka)
 
 Every voice is computer-generated. Apps that use Mouthpiece should say so.
 
+## Install
+
+`mouthpiece setup` installs the server on a Mac with Apple silicon and macOS 14 or later, and downloads everything it needs. See [docs/setup.md](docs/setup.md), also for installing it from another app. [docs/deploy.md](docs/deploy.md) is for servers behind a proxy.
+
 ## Run locally
 
 Install Go, FFmpeg and [uv](https://docs.astral.sh/uv/).

@@ -55,9 +55,10 @@ type reply struct {
 
 // Open starts the worker and waits until its model has loaded.
 func Open(ctx context.Context, ffmpeg, python, dir string) (*Engine, error) {
+	formats := []string{"mp3", "wav"}
 	ffmpeg, err := exec.LookPath(ffmpeg)
-	if err != nil {
-		return nil, fmt.Errorf("find FFmpeg: %w", err)
+	if err != nil { // only MP3 needs it
+		formats = []string{"wav"}
 	}
 	python, err = exec.LookPath(python)
 	if err != nil {
@@ -68,14 +69,14 @@ func Open(ctx context.Context, ffmpeg, python, dir string) (*Engine, error) {
 	if err != nil {
 		return nil, err
 	}
-	engine.info = mouthpiece.EngineInfo{Model: DefaultModel, Engine: ready.Engine, Languages: ready.Languages}
+	engine.info = mouthpiece.EngineInfo{Model: DefaultModel, Engine: ready.Engine, Languages: ready.Languages, Formats: formats}
 	return engine, nil
 }
 
 func (e *Engine) Info() mouthpiece.EngineInfo { return e.info }
 
 func (e *Engine) start(ctx context.Context) (reply, error) {
-	cmd := exec.Command(e.python, "-u", "-c", workerSource, e.dir)
+	cmd := exec.Command(e.python, "-I", "-u", "-c", workerSource, e.dir)
 	// Terminal interrupts should reach the server without stopping active speech.
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Stderr = os.Stderr
