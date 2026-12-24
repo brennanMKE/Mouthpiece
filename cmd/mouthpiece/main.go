@@ -20,7 +20,7 @@ import (
 	"mouthpiece/internal/pokka"
 )
 
-const version = "0.1.0-dev"
+const version = "0.1.0"
 
 var (
 	//go:embed tone.wav
