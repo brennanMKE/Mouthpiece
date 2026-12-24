@@ -43,8 +43,22 @@ def reply(header, audio=b""):
     replies.flush()
 
 
-tts = PokkaTTS.from_pretrained(sys.argv[1], backend="cpu")
-tts.generate("Ready.", lang="en", voice="en-us-f")
+def load():
+    # On the CPU, the model's threads spin while they wait for each other. On a
+    # busy Mac that can take minutes, so use the GPU where there is one.
+    for backend in ("metal", "cpu"):
+        try:
+            tts = PokkaTTS.from_pretrained(sys.argv[1], backend=backend)
+            tts.generate("Ready.", lang="en", voice="en-us-f")
+            print("speaking with", backend, file=sys.stderr, flush=True)
+            return tts
+        except Exception as problem:
+            print(backend, "failed:", type(problem).__name__, file=sys.stderr, flush=True)
+            if backend == "cpu":
+                raise
+
+
+tts = load()
 reply({"ready": True, "engine": "pokka-tts " + version("pokka-tts"), "voices": {language: sorted(voices) for language, voices in VOICES.items()}})
 
 for line in sys.stdin.buffer:
