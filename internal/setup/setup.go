@@ -471,6 +471,10 @@ func (s *Setup) remove(ctx context.Context, model, tokens bool) error {
 		}
 	}
 	_ = os.Remove(s.Home) // only if it is empty
+	if parent := filepath.Dir(s.Models); model && filepath.Base(parent) == "mouthpiece" {
+		_ = os.Remove(s.Models) // the same
+		_ = os.Remove(parent)
+	}
 	s.Report(Event{Event: "done"})
 	return nil
 }

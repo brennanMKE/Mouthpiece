@@ -43,17 +43,64 @@ def reply(header, audio=b""):
     replies.flush()
 
 
+# The model sometimes misses the end of a sentence. It then stays silent for about
+# two seconds, and often says the sentence again. The Korean female voice does it
+# most. So make each sentence by itself, and after a long pause try again, stopping
+# more readily. Not at once, because that can cut a sentence short.
+STOP_AT = (-4.0, -6.0, -7.0, -6.0, -7.0, -5.0, -6.0, -7.0)  # eos_threshold; -4 is the default
+LONGEST_PAUSE = 0.7  # seconds
+STEP = 480  # samples, 20 ms
+
+
+def longest_pause(samples):
+    """Return the longest silence between sounds, as its first and last step."""
+    steps = len(samples) // STEP
+    loud = np.flatnonzero(np.abs(samples[:steps * STEP]).reshape(steps, STEP).max(axis=1) > 0.01)
+    if len(loud) < 2:
+        return 0, 0
+    widest = int(np.argmax(np.diff(loud)))
+    return int(loud[widest]) + 1, int(loud[widest + 1])
+
+
+def without_long_pauses(stream_audio):
+    allowed = round(LONGEST_PAUSE * 24000 / STEP)
+
+    def stream(tokens, voice, *, seed=0, **options):
+        best = None
+        for attempt, stop_at in enumerate(STOP_AT):
+            chunks = [np.asarray(chunk, dtype=np.float32).ravel()
+                      for chunk, _ in stream_audio(tokens, voice, seed=seed + 1000 * attempt, eos_threshold=stop_at, **options)]
+            samples = np.concatenate(chunks) if chunks else np.zeros(0, dtype=np.float32)
+            start, end = longest_pause(samples)
+            if best is None:
+                spoken = start * STEP  # what came before the pause
+            elif len(samples) < 0.75 * spoken:
+                continue  # cut short
+            if best is None or end - start < best[0]:
+                best = end - start, samples
+            if end - start <= allowed:
+                break
+        samples = best[1]
+        # Nothing worked. Keep every word, but shorten the silence.
+        while (pause := longest_pause(samples))[1] - pause[0] > allowed:
+            samples = np.concatenate([samples[:(pause[0] + allowed // 2) * STEP], samples[(pause[1] - allowed // 2) * STEP:]])
+        yield samples, None
+
+    return stream
+
+
 def load():
     # On the CPU, the model's threads spin while they wait for each other. On a
     # busy Mac that can take minutes, so use the GPU where there is one.
     for backend in ("metal", "cpu"):
         try:
             tts = PokkaTTS.from_pretrained(sys.argv[1], backend=backend)
+            tts.model.stream_audio = without_long_pauses(tts.model.stream_audio)
             tts.generate("Ready.", lang="en", voice="en-us-f")
             print("speaking with", backend, file=sys.stderr, flush=True)
             return tts
         except Exception as problem:
-            print(backend, "failed:", type(problem).__name__, file=sys.stderr, flush=True)
+            print(backend, "failed:", type(problem).__name__, problem, file=sys.stderr, flush=True)
             if backend == "cpu":
                 raise
 
@@ -66,7 +113,8 @@ for line in sys.stdin.buffer:
     try:
         language = request["language"]
         chunks = [np.asarray(chunk, dtype=np.float32).ravel()
-                  for chunk in tts.stream(request["text"], lang=language, voice=voice_for(language, request["voice"]))]
+                  for chunk in tts.stream(request["text"], lang=language, voice=voice_for(language, request["voice"]),
+                                         min_tokens_per_chunk=1)]
         samples = np.concatenate(chunks) if chunks else np.zeros(0, dtype=np.float32)
         if not np.isfinite(samples).all():
             raise ValueError("the model made invalid audio")

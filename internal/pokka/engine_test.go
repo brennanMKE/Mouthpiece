@@ -81,6 +81,12 @@ func TestSpeech(t *testing.T) {
 			}
 		}
 	}
+	// The model used to say these twice, after a long pause.
+	for text, longest := range map[string]float64{"감사합니다.": 1.5, "이 작업은 오 분 정도 걸립니다.": 3.5, "노트 파일을 읽어 주세요. 항구에 배가 몇 척 있나요?": 6} {
+		if r, err := say(ctx, text, "ko", "female", "wav"); err != nil || r.Duration > longest {
+			t.Errorf("%s: %.1f s, %v", text, r.Duration, err)
+		}
+	}
 	if r, err := say(ctx, "Hello.", "en", "female", "wav"); err != nil || !strings.HasPrefix(string(r.Audio), "RIFF") {
 		t.Errorf("wav: %v", err)
 	}
