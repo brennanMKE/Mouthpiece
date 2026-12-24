@@ -22,13 +22,13 @@ Open `http://127.0.0.1:8091/ui/` to type text and hear it. The model is about 16
 
 Add `--fake-engine` to get a short tone instead of speech, without Python or the model. That is useful for testing an app that calls Mouthpiece.
 
-For real use, set `MOUTHPIECE_TOKENS_FILE` and leave out `--insecure-no-auth`. See the [HTTP contract](CONTRACT.md) for requests and errors, and [docs/deploy.md](docs/deploy.md) to install it on a Mac.
+For real use, leave out `--insecure-no-auth`, and give each app a [token](#tokens). See the [HTTP contract](CONTRACT.md) for requests and errors, and [docs/deploy.md](docs/deploy.md) to install it on a Mac.
 
 | Setting | Default | Meaning |
 |---|---|---|
 | `MOUTHPIECE_ADDR` | `127.0.0.1:8091` | Where it listens |
 | `MOUTHPIECE_ADVERTISE` | `auto` | What to announce on the local network: `auto`, `off` or a base URL. See [Discovery](CONTRACT.md#discovery) |
-| `MOUTHPIECE_TOKENS_FILE` | | Hashes of the clients' tokens |
+| `MOUTHPIECE_TOKENS_FILE` | | Hashes of the clients' tokens. See [Tokens](#tokens) |
 | `MOUTHPIECE_MAX_CHARS` | `2000` | Longest text in one request |
 | `MOUTHPIECE_QUEUE` | `4` | Requests that may wait |
 | `MOUTHPIECE_MODEL_DIR` | `~/.cache/mouthpiece/models` | Where the model is kept |
@@ -36,6 +36,21 @@ For real use, set `MOUTHPIECE_TOKENS_FILE` and leave out `--insecure-no-auth`. S
 The log never contains the text that was spoken.
 
 To list the servers that announce themselves, run `scripts/discover.py` on a Mac on the same network. Add `--json` for JSON.
+
+## Tokens
+
+Give each app its own token, with a name that says what it is for. On the Mac that runs the installed server:
+
+```sh
+mouthpiece="$HOME/Library/Application Support/Mouthpiece/bin/mouthpiece"
+"$mouthpiece" token create "Shotcaller on my MacBook"
+"$mouthpiece" token list
+"$mouthpiece" token revoke "Shotcaller on my MacBook"
+```
+
+`create` shows the token once. The server keeps only its hash, so copy it then, or add `--output FILE` to write it to a new file instead. It also prints a `token add` command: run that on your other servers, so that one token works on all of them. Revoke it on each of them too. `list` shows the names and when they were created. A running server takes each change at once, without a restart.
+
+The commands use `MOUTHPIECE_TOKENS_FILE` or `--tokens-file` if set, and otherwise the installed server's file.
 
 ## Korean numbers and names
 

@@ -63,13 +63,15 @@ ffmpeg=$(command -v "$ffmpeg") || fail "FFmpeg missing"
 "$python" -c 'import pokka' >/dev/null || fail "Python cannot load pokka-tts"
 "$ffmpeg" -hide_banner -encoders 2>/dev/null | awk '$2 == "libmp3lame" { found=1 } END { exit !found }' ||
     fail "FFmpeg cannot make MP3 files (libmp3lame)"
+# A first installation can start without tokens: the server refuses everyone
+# until "mouthpiece token create" adds one.
+[[ "$source_tokens" != "$tokens" || -e "$tokens" ]] || source_tokens=/dev/null
 [[ -r "$source_tokens" ]] || fail "provide a bearer hash file via --tokens-file"
 awk '
     NF == 0 || $1 ~ /^#/ { next }
-    NF != 2 || length($1) != 64 || $1 !~ /^[[:xdigit:]]+$/ { invalid=1 }
-    { count++ }
-    END { exit (invalid || !count) }
-' "$source_tokens" || fail "the bearer hash file has invalid entries or is empty"
+    NF < 2 || length($1) != 64 || $1 !~ /^[[:xdigit:]]+$/ { invalid=1 }
+    END { exit invalid }
+' "$source_tokens" || fail "the bearer hash file has invalid entries"
 
 if [[ -z "$advertise" && -f "$plist" ]] &&
     [[ $(/usr/libexec/PlistBuddy -c 'Print :ProgramArguments:12' "$plist" 2>/dev/null) == --advertise ]]; then
@@ -170,6 +172,8 @@ for ((attempt=0; attempt<45; attempt++)); do
         committed=1
         printf 'Mouthpiece is ready at http://127.0.0.1:8091/healthz\n'
         printf 'Proxy /mouthpiece to http://127.0.0.1:8091 and strip the prefix.\n'
+        printf 'To let an app connect, create a token on this Mac, with a name that says what it is for:\n'
+        printf '  "%s" token create "Shotcaller on my MacBook"\n' "$binary"
         exit 0
     fi
     sleep 1

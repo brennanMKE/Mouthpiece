@@ -14,19 +14,21 @@ uv venv --python 3.12 "$app/.venv"
 uv pip install --python "$app/.venv/bin/python" --only-binary :all: -r requirements.txt
 ```
 
-Give each client its own token. Keep the token in the client's secret settings, and put only its SHA-256 hash and a label in the token file here:
-
-```
-<64-character SHA-256 hash> <label>
-```
-
 ## Install or update
 
 ```sh
-./deploy/install.sh --tokens-file ./tokens.txt
+./deploy/install.sh
 ```
 
-Later updates reuse the installed token file. For a prebuilt program, add `--binary /path/to/mouthpiece`. If the new version doesn't start, the installer puts the old one back.
+A new server refuses everyone until it has a token. Create one for each app, on this Mac:
+
+```sh
+"$HOME/Library/Application Support/Mouthpiece/bin/mouthpiece" token create "Shotcaller on my MacBook"
+```
+
+It shows the token once. Keep it in the app's secret settings. It also prints a command to add the same token to another server. See [Tokens](../README.md#tokens).
+
+Updates keep the installed tokens. To install a token file from elsewhere, add `--tokens-file ./tokens.txt`, with a line `<SHA-256 of the token> <name>` for each token. For a prebuilt program, add `--binary /path/to/mouthpiece`. If the new version doesn't start, the installer puts the old one back. Versions before the `token` command can't read a file that it has changed, so keep a copy of `tokens.txt` if you may go back to one.
 
 Over SSH, Homebrew may not be on the `PATH`. Give full paths then, such as `/opt/homebrew/bin/uv` and `--ffmpeg /opt/homebrew/bin/ffmpeg`.
 

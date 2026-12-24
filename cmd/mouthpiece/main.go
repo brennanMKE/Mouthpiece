@@ -1,11 +1,8 @@
 package main
 
 import (
-	"bufio"
 	"context"
-	"crypto/sha256"
 	_ "embed"
-	"encoding/hex"
 	"errors"
 	"flag"
 	"fmt"
@@ -16,7 +13,6 @@ import (
 	"os/signal"
 	"path/filepath"
 	"strconv"
-	"strings"
 	"syscall"
 	"time"
 
@@ -37,6 +33,10 @@ var logger = slog.New(slog.NewJSONHandler(os.Stderr, nil))
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
+		if len(os.Args) > 1 && os.Args[1] == "token" { // a person reads this
+			fmt.Fprintln(os.Stderr, "mouthpiece:", err)
+			os.Exit(1)
+		}
 		logger.Error("mouthpiece", "error", err)
 		os.Exit(1)
 	}
@@ -44,14 +44,16 @@ func main() {
 
 func run(args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: mouthpiece <serve|fetch-model>")
+		return errors.New("usage: mouthpiece <serve|fetch-model|token>")
 	}
 	switch args[0] {
 	case "-h", "--help":
-		fmt.Println("usage: mouthpiece <serve|fetch-model>")
+		fmt.Println("usage: mouthpiece <serve|fetch-model|token>")
 		return nil
 	case "serve":
 		return serve(args[1:])
+	case "token":
+		return tokenCommand(args[1:], os.Stdout, os.Stderr)
 	case "fetch-model":
 		return fetchModel(args[1:])
 	default:
@@ -62,7 +64,7 @@ func run(args []string) error {
 func serve(args []string) error {
 	flags := flag.NewFlagSet("serve", flag.ContinueOnError)
 	addr := flags.String("addr", envOr("MOUTHPIECE_ADDR", "127.0.0.1:8091"), "HTTP listen address")
-	tokenFile := flags.String("tokens-file", os.Getenv("MOUTHPIECE_TOKENS_FILE"), "file containing labeled SHA-256 bearer token hashes")
+	tokenFile := flags.String("tokens-file", os.Getenv("MOUTHPIECE_TOKENS_FILE"), "file of SHA-256 token hashes, from the token command")
 	maxChars := flags.String("max-chars", envOr("MOUTHPIECE_MAX_CHARS", strconv.Itoa(mouthpiece.DefaultMaxChars)), "maximum characters of text in one request")
 	queueLimit := flags.String("queue", envOr("MOUTHPIECE_QUEUE", strconv.Itoa(mouthpiece.DefaultQueue)), "maximum number of waiting requests")
 	advertised := flags.String("advertise", envOr("MOUTHPIECE_ADVERTISE", "auto"), "what to announce on the local network: auto, off, or the base URL clients should use")
@@ -97,10 +99,11 @@ func serve(args []string) error {
 		Queue: queue, Logger: logger,
 	}
 	if !config.NoAuth {
-		config.Tokens, err = readTokens(*tokenFile)
+		tokens, err := openTokens(*tokenFile)
 		if err != nil {
 			return err
 		}
+		config.Tokens = tokens.Hashes
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -193,44 +196,6 @@ func openEngine(ctx context.Context, ffmpeg, python, model, directory string) (*
 	startup, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
 	return pokka.Open(startup, ffmpeg, python, path)
-}
-
-func readTokens(path string) ([][sha256.Size]byte, error) {
-	if path == "" {
-		return nil, errors.New("set MOUTHPIECE_TOKENS_FILE or pass --tokens-file")
-	}
-	file, err := os.Open(path)
-	if err != nil {
-		return nil, fmt.Errorf("open token file: %w", err)
-	}
-	defer file.Close()
-
-	var tokens [][sha256.Size]byte
-	scanner := bufio.NewScanner(file)
-	for line := 1; scanner.Scan(); line++ {
-		fields := strings.Fields(scanner.Text())
-		if len(fields) == 0 || strings.HasPrefix(fields[0], "#") {
-			continue
-		}
-		if len(fields) != 2 {
-			return nil, fmt.Errorf("invalid token entry on line %d", line)
-		}
-		var hash [sha256.Size]byte
-		if len(fields[0]) != sha256.Size*2 {
-			return nil, fmt.Errorf("invalid SHA-256 hash on line %d", line)
-		}
-		if _, err := hex.Decode(hash[:], []byte(fields[0])); err != nil {
-			return nil, fmt.Errorf("invalid SHA-256 hash on line %d", line)
-		}
-		tokens = append(tokens, hash)
-	}
-	if err := scanner.Err(); err != nil {
-		return nil, fmt.Errorf("read token file: %w", err)
-	}
-	if len(tokens) == 0 {
-		return nil, errors.New("token file contains no entries")
-	}
-	return tokens, nil
 }
 
 func envOr(key, fallback string) string {
