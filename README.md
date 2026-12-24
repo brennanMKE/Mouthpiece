@@ -56,9 +56,14 @@ mouthpiece="$HOME/Library/Application Support/Mouthpiece/bin/mouthpiece"
 
 The commands use `MOUTHPIECE_TOKENS_FILE` or `--tokens-file` if set, and otherwise the installed server's file.
 
-## Korean numbers and names
+## Text that is hard to say
 
-The model misreads some Korean text, so `internal/spoken` rewrites it first: phone numbers are spelled out ("공일공, 일이삼사, 오육칠팔") and common names are written in Hangul ("와이파이", "넷플릭스"). Add others there when you hear one that is wrong.
+The model misreads some text, so `internal/spoken` rewrites it first. Clients can send it as it is.
+
+- **Both languages:** file names ("main dot go"), web addresses (the site, without the path), commit hashes (their first 7 characters, one by one), options such as `--json`, `&&` and `14+`.
+- **Korean:** phone numbers are spelled out ("공일공, 일이삼사, 오육칠팔"), common names are written in Hangul ("와이파이", "넷플릭스"), and MB is "메가바이트".
+
+Add others there when you hear one that is wrong.
 
 ## Test
 

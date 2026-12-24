@@ -43,6 +43,7 @@ func name(pattern string) *regexp.Regexp {
 
 // Text returns text ready to be spoken in language, an ISO 639-1 code.
 func Text(text, language string) string {
+	text = technical(text, language)
 	if language != "ko" {
 		return text
 	}
