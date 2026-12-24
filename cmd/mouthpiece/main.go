@@ -116,7 +116,7 @@ func serve(args []string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	var engine mouthpiece.Engine = fakeEngine{}
-	config.Info = mouthpiece.EngineInfo{Model: "fake", Engine: "fake", Languages: []string{"en", "ko"}, Formats: []string{"mp3", "wav"}}
+	config.Info = mouthpiece.EngineInfo{Model: "fake", Engine: "fake", Languages: []string{"en", "ko"}, LanguageVoices: map[string][]string{"en": {"female", "male"}, "ko": {"female", "male"}}, Formats: []string{"mp3", "wav"}}
 	if !*fake {
 		worker, err := openEngine(ctx, *ffmpeg, *python, *model, *modelDir)
 		if err != nil {

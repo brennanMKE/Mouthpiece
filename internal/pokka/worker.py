@@ -17,7 +17,25 @@ from pokka import PokkaTTS
 VOICES = {
     "en": {"female": "en-us-f", "male": "en-us-m"},
     "ko": {"female": "ko-f", "male": "ko"},
+    "ar": {"female": "ar"},
+    "cs": {"female": "cs"},
+    "de": {"male": "de"},
+    "es": {"female": "es", "male": "es-m"},
+    "fa": {"female": "fa"},
+    "fr": {"female": "fr"},
+    "hi": {"female": "hi", "male": "hi-m"},
+    "it": {"female": "it"},
+    "pt": {"male": "pt"},
+    "ru": {"female": "ru-f", "male": "ru"},
+    "uk": {"female": "uk"},
+    "zh": {"female": "zh"},
 }
+# The model also speaks Japanese, but only with pyopenjtalk-plus, which isn't installed.
+
+
+def voice_for(language, wanted):
+    voices = VOICES[language]
+    return voices.get(wanted) or next(iter(voices.values()))
 
 
 def reply(header, audio=b""):
@@ -27,14 +45,14 @@ def reply(header, audio=b""):
 
 tts = PokkaTTS.from_pretrained(sys.argv[1], backend="cpu")
 tts.generate("Ready.", lang="en", voice="en-us-f")
-reply({"ready": True, "engine": "pokka-tts " + version("pokka-tts"), "languages": sorted(VOICES)})
+reply({"ready": True, "engine": "pokka-tts " + version("pokka-tts"), "voices": {language: sorted(voices) for language, voices in VOICES.items()}})
 
 for line in sys.stdin.buffer:
     request = json.loads(line)
     try:
         language = request["language"]
         chunks = [np.asarray(chunk, dtype=np.float32).ravel()
-                  for chunk in tts.stream(request["text"], lang=language, voice=VOICES[language][request["voice"]])]
+                  for chunk in tts.stream(request["text"], lang=language, voice=voice_for(language, request["voice"]))]
         samples = np.concatenate(chunks) if chunks else np.zeros(0, dtype=np.float32)
         if not np.isfinite(samples).all():
             raise ValueError("the model made invalid audio")

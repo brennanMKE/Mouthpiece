@@ -21,7 +21,7 @@ func (f engineFunc) Speak(ctx context.Context, in Input) (Result, error) { retur
 func handler(engine engineFunc, change func(*Config)) http.Handler {
 	config := Config{
 		Version: "test", MaxChars: 20, Queue: 1, Tokens: func() [][32]byte { return [][32]byte{sha256.Sum256([]byte("secret"))} },
-		Info: EngineInfo{Model: "m", Engine: "e", Languages: []string{"en", "ko"}, Formats: []string{"mp3", "wav"}},
+		Info: EngineInfo{Model: "m", Engine: "e", Languages: []string{"en", "ko"}, LanguageVoices: map[string][]string{"en": {"female", "male"}, "ko": {"female", "male"}}, Formats: []string{"mp3", "wav"}},
 	}
 	if change != nil {
 		change(&config)

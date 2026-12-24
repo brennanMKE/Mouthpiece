@@ -62,9 +62,19 @@ func TestSpeech(t *testing.T) {
 	say := func(ctx context.Context, text, language, voice, format string) (mouthpiece.Result, error) {
 		return e.Speak(ctx, mouthpiece.Input{Text: text, Language: language, Voice: voice, Format: format})
 	}
+	sentences := map[string]string{
+		"ar": "لقد أصلحت ثلاثة ملفات.", "cs": "Opravil jsem tři soubory.", "de": "Ich habe drei Dateien geändert.",
+		"en": "Press the round button once.", "es": "He corregido tres archivos.", "fa": "من سه فایل را درست کردم.",
+		"fr": "J'ai corrigé trois fichiers.", "hi": "मैंने तीन फ़ाइलें ठीक कर दी हैं।", "it": "Ho corretto tre file.",
+		"ko": "둥근 버튼을 한 번 눌러 주세요.", "pt": "Eu corrigi três arquivos.", "ru": "Я исправил три файла.",
+		"uk": "Я виправив три файли.", "zh": "我修改了三个文件。",
+	}
+	if len(e.Info().Languages) != len(sentences) {
+		t.Errorf("languages: %v", e.Info().Languages)
+	}
 	for _, language := range e.Info().Languages {
 		for _, voice := range []string{"female", "male"} {
-			text := map[string]string{"en": "Press the round button once.", "ko": "둥근 버튼을 한 번 눌러 주세요."}[language]
+			text := sentences[language]
 			r, err := say(ctx, text, language, voice, "mp3")
 			if err != nil || r.Duration < 0.8 || r.Duration > 8 || len(r.Audio) < 4000 {
 				t.Errorf("%s %s: %.1f s, %d bytes, %v", language, voice, r.Duration, len(r.Audio), err)

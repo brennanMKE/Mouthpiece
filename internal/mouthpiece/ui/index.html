@@ -18,8 +18,8 @@
       <textarea id="text" rows="5" maxlength="{{.MaxChars}}" required>텔레비전을 같이 고쳐 볼게요. 먼저 작은 검은색 리모컨을 찾아 주세요.</textarea>
       <label for="language">Language</label>
       <select id="language">
-        <option value="ko">Korean</option>
-        <option value="en">English</option>
+        {{range $code, $voices := .Voices}}<option value="{{$code}}" data-voices="{{range $voices}}{{.}} {{end}}">{{$code}}</option>
+        {{end}}
       </select>
       <label for="voice">Voice</label>
       <select id="voice">

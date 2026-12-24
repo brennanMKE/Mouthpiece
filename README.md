@@ -1,6 +1,6 @@
 # Mouthpiece
 
-A local text-to-speech server for Apple Silicon. Mouthpiece turns text into speech, in English and Korean, for other apps on a private network. It is the partner of [Earshot](https://github.com/brennanMKE/Earshot), which turns speech into text.
+A local text-to-speech server for Apple Silicon. Mouthpiece turns text into speech, in 14 languages, for other apps on a private network. It is the partner of [Earshot](https://github.com/brennanMKE/Earshot), which turns speech into text.
 
 The server is written in Go. It runs [Pokka Mini](https://github.com/bgub/pokka) in a small Python worker that stays loaded, using the processor only.
 
@@ -56,11 +56,19 @@ mouthpiece="$HOME/Library/Application Support/Mouthpiece/bin/mouthpiece"
 
 The commands use `MOUTHPIECE_TOKENS_FILE` or `--tokens-file` if set, and otherwise the installed server's file.
 
+## Languages
+
+| Voices | Languages |
+| --- | --- |
+| Female and male | English `en`, Hindi `hi`, Korean `ko`, Russian `ru`, Spanish `es` |
+| Female | Arabic `ar`, Chinese `zh`, Czech `cs`, French `fr`, Italian `it`, Persian `fa`, Ukrainian `uk` |
+| Male | German `de`, Portuguese `pt` |
+
 ## Text that is hard to say
 
 The model misreads some text, so `internal/spoken` rewrites it first. Clients can send it as it is.
 
-- **Both languages:** file names ("main dot go"), web addresses (the site, without the path), commit hashes (their first 7 characters, one by one), options such as `--json`, `&&` and `14+`.
+- **English and Korean:** file names ("main dot go"), web addresses (the site, without the path), commit hashes (their first 7 characters, one by one), options such as `--json`, `&&` and `14+`.
 - **Korean:** phone numbers are spelled out ("공일공, 일이삼사, 오육칠팔"), common names are written in Hangul ("와이파이", "넷플릭스"), and MB is "메가바이트".
 
 Add others there when you hear one that is wrong.
@@ -75,4 +83,6 @@ MOUTHPIECE_INTEGRATION=1 go test -count=1 ./internal/pokka   # runs the real mod
 ## Credits
 
 - [Pokka Mini](https://github.com/bgub/pokka), Apache 2.0. It uses [Kyutai Mimi](https://huggingface.co/kyutai/mimi), CC BY 4.0.
-- Voices: Korean from [FLEURS-R](https://huggingface.co/datasets/google/fleurs-r), CC BY 4.0. English male from LibriSpeech, CC BY 4.0. English female from Kyutai's voice donations, CC0.
+- Voices, CC BY 4.0: Arabic, Italian, Korean, Portuguese, Russian and Spanish from [FLEURS-R](https://huggingface.co/datasets/google/fleurs-r), Czech from [Czech Speech Combined](https://huggingface.co/datasets/chosenek/czech-speech-combined), English male from LibriSpeech, French from SIWIS, German from Thorsten-Voice, Hindi from IISc SYSPIN.
+- Voices, Apache 2.0: Chinese from AISHELL-3, Ukrainian from [OpenTTS](https://huggingface.co/datasets/Yehor/opentts-uk).
+- Voices, CC0: English female from Kyutai's voice donations, Persian from Mana-TTS.

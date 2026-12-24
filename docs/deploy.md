@@ -65,7 +65,7 @@ macOS may ask for permission to use the local network. Someone at the Mac has to
 
 ## Check
 
-Run this from where the client runs. It checks what the server must refuse, then speaks in both languages and voices. The token file holds the client's own token, not its hash.
+Run this from where the client runs. It checks what the server must refuse, then speaks in every language. The token file holds the client's own token, not its hash.
 
 ```sh
 scripts/check.sh "$MOUTHPIECE_BASE" ./client.token ./clips

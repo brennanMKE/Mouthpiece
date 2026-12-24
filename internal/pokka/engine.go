@@ -14,6 +14,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"slices"
 	"strings"
 	"syscall"
 	"time"
@@ -45,12 +46,12 @@ type worker struct {
 }
 
 type reply struct {
-	Ready      bool     `json:"ready"`
-	Engine     string   `json:"engine"`
-	Languages  []string `json:"languages"`
-	Error      string   `json:"error"`
-	Size       int      `json:"size"`
-	SampleRate int      `json:"sample_rate"`
+	Ready      bool                `json:"ready"`
+	Engine     string              `json:"engine"`
+	Voices     map[string][]string `json:"voices"`
+	Error      string              `json:"error"`
+	Size       int                 `json:"size"`
+	SampleRate int                 `json:"sample_rate"`
 }
 
 // Open starts the worker and waits until its model has loaded.
@@ -69,7 +70,12 @@ func Open(ctx context.Context, ffmpeg, python, dir string) (*Engine, error) {
 	if err != nil {
 		return nil, err
 	}
-	engine.info = mouthpiece.EngineInfo{Model: DefaultModel, Engine: ready.Engine, Languages: ready.Languages, Formats: formats}
+	var languages []string
+	for language := range ready.Voices {
+		languages = append(languages, language)
+	}
+	slices.Sort(languages)
+	engine.info = mouthpiece.EngineInfo{Model: DefaultModel, Engine: ready.Engine, Languages: languages, LanguageVoices: ready.Voices, Formats: formats}
 	return engine, nil
 }
 

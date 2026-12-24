@@ -45,7 +45,9 @@ type EngineInfo struct {
 	Model     string   `json:"model"`
 	Engine    string   `json:"engine"`
 	Languages []string `json:"languages"`
-	Formats   []string `json:"formats"`
+	// The voices each language really has. For another one, the engine uses one of these.
+	LanguageVoices map[string][]string `json:"language_voices"`
+	Formats        []string            `json:"formats"`
 }
 
 type Config struct {

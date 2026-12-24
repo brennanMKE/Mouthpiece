@@ -26,7 +26,8 @@ func registerUI(mux *http.ServeMux, config Config) {
 		_ = uiPage.Execute(w, struct {
 			RequireToken bool
 			MaxChars     int
-		}{!config.NoAuth, config.MaxChars})
+			Voices       map[string][]string
+		}{!config.NoAuth, config.MaxChars, config.Info.LanguageVoices})
 	})
 	for _, asset := range []string{"style.css", "app.js"} {
 		mux.HandleFunc("GET /ui/"+asset, func(w http.ResponseWriter, r *http.Request) {

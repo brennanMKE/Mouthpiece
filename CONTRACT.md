@@ -7,8 +7,8 @@ Send `Authorization: Bearer <token>` and a JSON body.
 | Field | Required | Meaning |
 | --- | --- | --- |
 | `text` | Yes | Plain text, up to 2,000 characters by default. Remove Markdown first. |
-| `language` | Yes | `en` or `ko`. |
-| `voice` | No | `female` (default) or `male`. |
+| `language` | Yes | One of the codes in `languages` from `/v1/info`, such as `en` or `ko`. |
+| `voice` | No | `female` (default) or `male`. If the language has only one voice, you get that one. |
 | `format` | No | `mp3` (default) or `wav`. A server without FFmpeg makes only `wav`. |
 
 A successful response is `200 OK` with the whole clip as `audio/mpeg` or `audio/wav`: 24 kHz, mono.
@@ -39,7 +39,8 @@ Clients should not depend on which model a server uses. The same text may sound 
 ## Other endpoints
 
 - `GET /healthz` returns `ok <version>` as plain text. It needs no token. The server answers only once it is ready to speak.
-- `GET /v1/info` needs a token. It returns `model`, `engine`, `languages`, `voices`, `formats`, `max_chars`, `running`, `queue_depth` and `queue_limit`.
+- `GET /v1/info` needs a token. It returns `model`, `engine`, `languages`, `voices`, `language_voices`, `formats`, `max_chars`, `running`, `queue_depth` and `queue_limit`.
+  `language_voices` lists the voices each language really has, as in `{"de":["male"],"en":["female","male"]}`. Servers older than 0.2.0 don't send it, and speak only `en` and `ko`.
 - `GET /stats` needs a token. It returns counts since startup, and the 50th and 95th percentiles of `elapsed_ms` and `real_time_factor` over the last 1,024 clips.
 
 ## Discovery

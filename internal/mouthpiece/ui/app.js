@@ -16,6 +16,19 @@ function showStatus(message, error = false) {
   $("status").toggleAttribute("data-error", error);
 }
 
+const names = new Intl.DisplayNames(["en"], {type: "language"});
+for (const option of $("language").options) option.textContent = names.of(option.value);
+$("language").value = "ko"; // the language of the example text
+
+// Offer only the voices that the chosen language has.
+function updateVoices() {
+  const has = $("language").selectedOptions[0].dataset.voices.trim().split(" ");
+  for (const option of $("voice").options) option.disabled = !has.includes(option.value);
+  if (!has.includes($("voice").value)) $("voice").value = has[0];
+}
+$("language").addEventListener("change", updateVoices);
+updateVoices();
+
 $("speech").addEventListener("submit", async (event) => {
   event.preventDefault();
   const headers = {"Content-Type": "application/json"};
