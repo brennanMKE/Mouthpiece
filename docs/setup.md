@@ -2,6 +2,8 @@
 
 `mouthpiece setup` installs the server for the person who runs it. It needs nothing but a Mac with Apple silicon, macOS 14 or later and someone logged in: no Homebrew, Python, FFmpeg or administrator password. An app can carry the program and run it, which is how Shotcaller does it. Earshot has the same command.
 
+It has been tested on macOS 26 and 27. macOS 14 and 15 should work, but nobody has tried them yet.
+
 It downloads Python and five packages (46 MB) and the model (162 MB). Every file is pinned by its SHA-256.
 
 | Command | What it does |
