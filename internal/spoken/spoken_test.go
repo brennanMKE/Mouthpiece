@@ -20,7 +20,12 @@ func TestText(t *testing.T) {
 		{"en", "Q&A with AT&T, Node.js, C++, 1+1", "Q&A with AT&T, Node dot J S, C++, 1+1"},
 		{"ko", "README.md 파일과 main.go를 고쳤어요.", "리드미 점 엠디 파일과 main 점 고를 고쳤어요."},
 		{"ko", "1.5초 걸렸고 162MB를 받았어요.", "1.5초 걸렸고 162메가바이트를 받았어요."},
-		{"ko", "http://127.0.0.1:8090을 여세요.", "로컬호스트 포트 8090을 여세요."},
+		{"ko", "http://127.0.0.1:8090을 여세요.", "로컬호스트 포트 팔공구공을 여세요."},
+		{"fr", "J'ai modifié main.go, README.md et data.json.", "J'ai modifié main point go, read me point M D et data point json."},
+		{"de", "Commit d8efb0e, mit --dry-run && macOS 14+.", "Commit D 8 E F B 0 E, mit dry run und macOS 14 oder höher."},
+		{"ru", "Откройте http://127.0.0.1:8090 или http://localhost:3000.", "Откройте localhost порт 80 90 или localhost порт 3000."},
+		{"zh", "我修改了main.go。", "我修改了main 点 go。"},
+		{"ja", "main.go", "main.go"},
 		{"en", "Call 010-1234-5678 on Wi-Fi", "Call 010-1234-5678 on Wi-Fi"},
 	} {
 		if got := Text(test.in, test.language); got != test.want {

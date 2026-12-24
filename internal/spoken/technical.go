@@ -75,6 +75,18 @@ type wording struct{ dot, slash, port, localhost, and, readme, more string }
 
 var wordings = map[string]wording{
 	"en": {" dot ", " slash ", " port ", "local host", " and ", "read me", " or more"},
+	"ar": {" نقطة ", " شرطة مائلة ", " منفذ ", "localhost", " و ", "read me", " أو أكثر"},
+	"cs": {" tečka ", " lomítko ", " port ", "localhost", " a ", "read me", " nebo více"},
+	"de": {" Punkt ", " Schrägstrich ", " Port ", "localhost", " und ", "read me", " oder höher"},
+	"es": {" punto ", " barra ", " puerto ", "localhost", " y ", "read me", " o más"},
+	"fa": {" نقطه ", " اسلش ", " پورت ", "لوکال هاست", " و ", "read me", " یا بیشتر"},
+	"fr": {" point ", " slash ", " port ", "localhost", " et ", "read me", " ou plus"},
+	"hi": {" डॉट ", " स्लैश ", " पोर्ट ", "लोकलहोस्ट", " और ", "read me", " या अधिक"},
+	"it": {" punto ", " barra ", " porta ", "localhost", " e ", "read me", " o più"},
+	"pt": {" ponto ", " barra ", " porta ", "localhost", " e ", "read me", " ou mais"},
+	"ru": {" точка ", " слэш ", " порт ", "localhost", " и ", "read me", " или больше"},
+	"uk": {" крапка ", " слеш ", " порт ", "локалхост", " і ", "read me", " або більше"},
+	"zh": {" 点 ", " 斜杠 ", " 端口 ", "localhost", " 和 ", "read me", " 或更高"},
 	"ko": {" 점 ", " 슬래시 ", " 포트 ", "로컬호스트", " 그리고 ", "리드미", " 이상"},
 }
 
@@ -85,7 +97,7 @@ func technical(text, language string) string {
 	}
 	withPort := func(host, port string) string {
 		if port != "" {
-			host += w.port + port
+			host += w.port + portNumber(port, language)
 		}
 		return host
 	}
@@ -121,10 +133,26 @@ func technical(text, language string) string {
 			return parts[1] + koreanUnits[parts[2]]
 		})
 	}
+	if language != "en" {
+		return text
+	}
 	for _, e := range english {
 		text = e.pattern.ReplaceAllString(text, e.spoken)
 	}
 	return text
+}
+
+// portNumber returns a port as it is said. As one large number, some voices garble it.
+func portNumber(port, language string) string {
+	switch language {
+	case "ko":
+		return digits.Replace(port)
+	case "ar", "fa", "hi", "ru", "uk":
+		if len(port) == 4 && port[0] != '0' && port[2] != '0' {
+			return port[:2] + " " + port[2:]
+		}
+	}
+	return port
 }
 
 var separators = strings.NewReplacer("_", " ", "-", " ")
@@ -134,9 +162,11 @@ func (w wording) file(found, language string) string {
 	base, extension := strings.TrimLeft(found[:i], "~/."), found[i+1:]
 	for _, e := range extensions {
 		if e.name == extension {
-			extension = e.english
-			if language == "ko" {
+			switch {
+			case language == "ko":
 				extension = e.korean
+			case language == "en", strings.Contains(e.english, " "): // letters
+				extension = e.english
 			}
 			break
 		}
