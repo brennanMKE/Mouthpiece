@@ -2,7 +2,7 @@
 
 A local text-to-speech server for Apple Silicon. Mouthpiece turns text into speech, in 14 languages, for other apps on a private network. It is the partner of [Earshot](https://github.com/brennanMKE/Earshot), which turns speech into text.
 
-The server is written in Go. It runs [Pokka Mini](https://github.com/bgub/pokka) in a small Python worker that stays loaded, using the processor only.
+The server is written in Go. It runs [Pokka Mini](https://github.com/bgub/pokka) in a small Python worker that stays loaded. It uses the GPU, or the processor if the GPU is not available.
 
 Every voice is computer-generated. Apps that use Mouthpiece should say so.
 
