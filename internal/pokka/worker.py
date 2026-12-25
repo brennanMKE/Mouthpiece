@@ -3,6 +3,7 @@
 import json
 import os
 import sys
+import time
 
 # The model files are already here and checked. Never look for others.
 os.environ["HF_HUB_OFFLINE"] = "1"
@@ -49,6 +50,7 @@ def reply(header, audio=b""):
 # more readily. Not at once, because that can cut a sentence short.
 STOP_AT = (-4.0, -6.0, -7.0, -6.0, -7.0, -5.0, -6.0, -7.0)  # eos_threshold; -4 is the default
 LONGEST_PAUSE = 0.7  # seconds
+MOST_TIME = 3  # seconds for one sentence, after which no new try starts
 STEP = 480  # samples, 20 ms
 
 
@@ -65,25 +67,35 @@ def longest_pause(samples):
 def without_long_pauses(stream_audio):
     allowed = round(LONGEST_PAUSE * 24000 / STEP)
 
+    def attempt(number, tokens, voice, seed, options, whole=False):
+        """Return the samples and whether they are good. Unless whole, give up at a long pause."""
+        samples = np.zeros(0, dtype=np.float32)
+        stream = stream_audio(tokens, voice, seed=seed + 1000 * number, eos_threshold=STOP_AT[number], **options)
+        for chunk, _ in stream:
+            samples = np.concatenate([samples, np.asarray(chunk, dtype=np.float32).ravel()])
+            if whole:
+                continue
+            loud = np.flatnonzero(np.abs(samples) > 0.01)
+            if len(loud) and len(samples) - loud[-1] > (allowed + 1) * STEP:
+                stream.close()
+                return samples[:loud[-1]], False
+        start, end = longest_pause(samples)
+        return (samples, True) if end - start <= allowed else (samples[:start * STEP], False)
+
     def stream(tokens, voice, *, seed=0, **options):
-        best = None
-        for attempt, stop_at in enumerate(STOP_AT):
-            chunks = [np.asarray(chunk, dtype=np.float32).ravel()
-                      for chunk, _ in stream_audio(tokens, voice, seed=seed + 1000 * attempt, eos_threshold=stop_at, **options)]
-            samples = np.concatenate(chunks) if chunks else np.zeros(0, dtype=np.float32)
-            start, end = longest_pause(samples)
-            if best is None:
-                spoken = start * STEP  # what came before the pause
-            elif len(samples) < 0.75 * spoken:
-                continue  # cut short
-            if best is None or end - start < best[0]:
-                best = end - start, samples
-            if end - start <= allowed:
+        started = time.monotonic()
+        first, good = attempt(0, tokens, voice, seed, options)
+        samples = first
+        for number in range(1, len(STOP_AT)):
+            if good or time.monotonic() - started > MOST_TIME:
                 break
-        samples = best[1]
-        # Nothing worked. Keep every word, but shorten the silence.
-        while (pause := longest_pause(samples))[1] - pause[0] > allowed:
-            samples = np.concatenate([samples[:(pause[0] + allowed // 2) * STEP], samples[(pause[1] - allowed // 2) * STEP:]])
+            samples, good = attempt(number, tokens, voice, seed, options)
+            good = good and len(samples) >= 0.75 * len(first)  # or it was cut short
+        if not good:
+            # Keep every word of the first try, but shorten its silence.
+            samples, _ = attempt(0, tokens, voice, seed, options, whole=True)
+            while (pause := longest_pause(samples))[1] - pause[0] > allowed:
+                samples = np.concatenate([samples[:(pause[0] + allowed // 2) * STEP], samples[(pause[1] - allowed // 2) * STEP:]])
         yield samples, None
 
     return stream
